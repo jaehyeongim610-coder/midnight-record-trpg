@@ -27,7 +27,9 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '256kb' }));
 
 const publicDir = path.join(__dirname, 'public');
-app.use(express.static(publicDir, { maxAge: '1h' }));
+// 배포 직후 HTML과 JS/CSS가 서로 다른 버전으로 섞이지 않도록,
+// 정적 자산은 브라우저가 매번 ETag로 재검증하게 한다(바뀐 게 없으면 304).
+app.use(express.static(publicDir, { maxAge: 0, etag: true, lastModified: true }));
 
 const rooms = new Map();
 
