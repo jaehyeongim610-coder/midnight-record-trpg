@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050505" />
+<meta name="description" content="자정기록 — 현대 한국 코즈믹 오컬트 × 라이트 D&D 실시간 멀티플레이 AI GM TRPG" />
+<title>자정기록 · MIDNIGHT RECORD</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050505'/%3E%3Cpath d='M32 8c5 9-3 11 0 19 3 8 11 7 11 16a11 11 0 0 1-22 0c0-7 5-9 5-16 0 7-7 8-7 15a12 12 0 0 0 24 0c0-13-9-15-11-34z' fill='%23c9c2ad'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body data-view="home">
+
+<div class="atmosphere" aria-hidden="true">
+  <div class="halftone"></div>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+</div>
+
+<!-- ══════════════════ 로비 ══════════════════ -->
+<main id="view-home" class="view view-home">
+  <header class="hero">
+    <div class="sigil" aria-hidden="true">
+      <svg viewBox="0 0 120 120" role="presentation">
+        <circle cx="60" cy="60" r="52" class="sigil-ring" />
+        <circle cx="60" cy="60" r="40" class="sigil-ring thin" />
+        <path d="M60 20 L74 60 L60 100 L46 60 Z" class="sigil-star" />
+        <path d="M20 60 L60 46 L100 60 L60 74 Z" class="sigil-star faint" />
+        <circle cx="60" cy="60" r="4" class="sigil-dot" />
+      </svg>
+    </div>
+    <p class="eyebrow">CASE FILE ARCHIVE · 실시간 멀티플레이 · AI 게임마스터</p>
+    <h1 class="logo">자정기록<span class="logo-en">MIDNIGHT&nbsp;RECORD</span></h1>
+    <p class="hero-sub">현대 한국 · 기이한 미스터리 · 코즈믹 오컬트.<br />d20 하나로 조사하고, 이성을 잃고, 파멸을 늦춘다. AI가 이어 쓰는 밤의 사건 파일.</p>
+    <p class="server-note" id="server-note" hidden></p>
+  </header>
+
+  <section class="lobby">
+    <div class="lobby-tabs" role="tablist" aria-label="입장 방식">
+      <button class="lobby-tab is-active" role="tab" aria-selected="true" data-pane="create">새 사건 파일</button>
+      <button class="lobby-tab" role="tab" aria-selected="false" data-pane="join">코드로 합류</button>
+    </div>
+
+    <!-- 방 만들기 -->
+    <form id="form-create" class="lobby-pane is-active" autocomplete="off">
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">사건 파일 이름</span>
+          <input id="create-room-name" type="text" maxlength="30" placeholder="예: 3호선 막차의 승객" required />
+        </label>
+        <div class="field">
+          <span class="field-label">테마</span>
+          <div class="segmented" id="create-theme" role="radiogroup" aria-label="테마">
+            <button type="button" class="seg is-active" data-theme="occult" role="radio" aria-checked="true">현대 오컬트</button>
+            <button type="button" class="seg" data-theme="fantasy" role="radio" aria-checked="false">다크 판타지</button>
+            <button type="button" class="seg" data-theme="free" role="radio" aria-checked="false">자유</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">시작 시나리오 힌트 <em>(선택)</em></span>
+        <textarea id="create-hint" rows="2" maxlength="240" placeholder="AI GM이 이 문장에서 사건을 엽니다. 비워두면 기본 오프닝으로 시작합니다."></textarea>
+      </label>
+      <div class="chips" id="hint-chips">
+        <button type="button" class="chip" data-hint="폐병원 3층에서 새벽마다 같은 번호로 전화가 걸려 온다">폐병원의 전화</button>
+        <button type="button" class="chip" data-hint="막차 지하철에서 내린 승객이 다음 역에서 다시 타고 있다. 같은 우산을 들고.">막차의 승객</button>
+        <button type="button" class="chip" data-hint="매니지먼트사가 사라진 인디밴드의 마지막 라이브 녹음 파일에서, 관객 환호 사이로 낯선 목소리가 들린다">사라진 라이브</button>
+        <button type="button" class="chip" data-hint="재개발 직전의 빌라, 이사 간 세입자의 이름이 아직 우편함에 남아 있다. 그 집에는 매일 새벽 누군가 귀를 기울인다.">빈 우편함</button>
+        <button type="button" class="chip" data-hint="동네 PC방 24번 좌석에서만, 같은 시각에 같은 채팅이 반복된다. 보낸 사람은 3년 전 실종된 아이.">24번 좌석</button>
+      </div>
+
+      <div class="divider"><span>조사자</span></div>
+
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">이름</span>
+          <input id="create-char-name" type="text" maxlength="14" placeholder="예: 서린" required />
+        </label>
+        <label class="field">
+          <span class="field-label">고유 특기 <em>(선택)</em></span>
+          <input id="create-specialty" type="text" maxlength="90" placeholder="직업을 고르면 자동으로 채워집니다" />
+        </label>
+      </div>
+
+      <div class="field">
+        <span class="field-label">직업 프리셋</span>
+        <div class="class-grid" id="class-grid" role="radiogroup" aria-label="직업"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <span class="field-label">능력치 <em>합계 75 이하 · 각 3~20</em></span>
+          <span class="stat-total" id="stat-total">합계 72</span>
+        </div>
+        <div class="stats-editor" id="stats-editor"></div>
+        <p class="hint-text">HP는 건강(CON), 이성(SAN)은 지혜(WIS)로 계산됩니다. 이성이 0이 되면 정신이 붕괴하고 파멸도가 오릅니다.</p>
+      </div>
+
+      <details class="key-box" id="key-box">
+        <summary>
+          <span>[ KEY ] AI GM 열쇠 (Gemini API 키)</span>
+          <span class="key-state" id="key-state">확인 중…</span>
+        </summary>
+        <div class="key-body">
+          <p class="muted" id="key-help">
+            구글 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>에서 무료로 발급합니다(카드 등록 없음).
+            입력한 키는 <strong>이 방의 서버 메모리에만</strong> 남고, 다른 참가자 화면에는 절대 표시되지 않습니다.
+          </p>
+          <input id="create-key" type="password" maxlength="120" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+        </div>
+      </details>
+
+      <button class="btn btn-primary btn-lg" type="submit" id="btn-create">사건 파일 열기</button>
+      <p class="form-error" id="create-error" role="alert"></p>
+    </form>
+
+    <!-- 코드로 합류 -->
+    <form id="form-join" class="lobby-pane" autocomplete="off">
+      <label class="field">
+        <span class="field-label">6자리 참가 코드</span>
+        <input id="join-code" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" />
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">이름</span>
+          <input id="join-char-name" type="text" maxlength="14" placeholder="예: 도현" />
+        </label>
+        <label class="field">
+          <span class="field-label">직업</span>
+          <select id="join-class" class="select"></select>
+        </label>
+      </div>
+      <button class="btn btn-primary btn-lg" type="submit" id="btn-join">합류하기</button>
+      <p class="form-error" id="join-error" role="alert"></p>
+      <p class="hint-text">초대 링크로 열면 코드가 자동으로 채워집니다. 이미 진행 중인 사건이라면 <strong>후발 합류 보정</strong>(파티 평균 HP/SAN, 응급처치 키트, 다음 판정 +2)이 자동 적용됩니다.</p>
+    </form>
+  </section>
+
+  <footer class="home-foot">
+    <p>PC · MOBILE 동시 접속 · 최대 8인 · 방 상태는 서버 메모리에만 보관 · <span class="foot-mark">▚▚▚</span></p>
+  </footer>
+</main>
+
+<!-- ══════════════════ 방 ══════════════════ -->
+<main id="view-room" class="view view-room" hidden>
+  <header class="room-head">
+    <button class="icon-btn" id="btn-leave" title="나가기" aria-label="나가기">←</button>
+    <div class="room-id">
+      <h2 id="room-name">사건 파일</h2>
+      <div class="room-meta">
+        <span class="tag" id="room-theme">현대 오컬트</span>
+        <button class="code-chip" id="btn-copy-code" title="초대 링크 복사">
+          <span id="room-code">000000</span>
+          <span class="copy-ico" aria-hidden="true">⧉</span>
+        </button>
+        <span class="tag ghost" id="room-phase">대기</span>
+      </div>
+    </div>
+    <div class="room-actions">
+      <button class="icon-btn sound-btn" id="btn-sound" title="효과음 켜기/끄기" aria-label="효과음 토글">🔊</button>
+      <button class="btn btn-ghost btn-sm" id="btn-export" title="기록을 마크다운으로 저장">기록</button>
+      <button class="btn btn-ghost btn-sm" id="btn-settings" title="방 설정">설정</button>
+      <button class="btn btn-ghost btn-sm" id="btn-vote" title="과반수 동의로 게임 재시작">재시작</button>
+      <button class="btn btn-ghost btn-sm" id="btn-start">사건 시작</button>
+    </div>
+  </header>
+
+  <div class="room-grid">
+    <!-- 파티 -->
+    <section class="panel panel-party" data-panel="party" aria-label="파티">
+      <div class="panel-head">
+        <h3>CASE PARTY</h3>
+        <span class="count" id="party-count">0/8</span>
+      </div>
+
+      <div class="doom-box">
+        <div class="doom-top"><span>DOOM · 파멸도</span><b id="doom-val">0%</b></div>
+        <div class="doom-track">
+          <div class="doom-fill" id="doom-fill"></div>
+          <i class="doom-tick" style="left:25%"></i>
+          <i class="doom-tick" style="left:50%"></i>
+          <i class="doom-tick" style="left:75%"></i>
+        </div>
+        <div class="doom-state" id="doom-state">안정 — 아직 규칙이 통한다</div>
+      </div>
+
+      <details class="clue-box" id="clue-box" open>
+        <summary>단서 보관함 <span class="clue-count" id="clue-count">0</span></summary>
+        <div class="clue-list" id="clue-list"></div>
+      </details>
+
+      <div class="map-box">
+        <div class="map-head"><span>FIELD MAP · 조사 구역</span><span class="map-right"><span class="map-phase normal" id="map-phase">NORMAL</span><span class="map-loc" id="map-loc">—</span></span></div>
+        <div class="map-grid" id="map-grid"></div>
+        <div class="map-legend"><i class="lg clear"></i>정상 <i class="lg clue"></i>단서 <i class="lg danger"></i>위험</div>
+      </div>
+
+      <div class="party-list" id="party-list"></div>
+      <div class="party-foot">
+        <button class="btn btn-ghost btn-sm btn-block" id="btn-edit-char">내 조사자 편집</button>
+      </div>
+    </section>
+
+    <!-- 기록 -->
+    <section class="panel panel-log" data-panel="log" aria-label="기록">
+      <div class="vote-bar" id="vote-bar" hidden>
+        <span class="vb-stamp">VOTE</span>
+        <div class="vb-body">
+          <div class="vb-text" id="vote-text">재시작 투표</div>
+          <div class="vb-sub" id="vote-sub"></div>
+        </div>
+        <div class="vb-actions">
+          <button class="btn btn-sm" id="vote-yes">찬성</button>
+          <button class="btn btn-sm" id="vote-no">철회</button>
+          <button class="btn btn-sm" id="vote-cancel">취소</button>
+        </div>
+      </div>
+
+      <div class="scene-banner" id="scene-banner" hidden>
+        <span class="scene-kicker">SCENE</span>
+        <strong id="scene-title">-</strong>
+        <span class="scene-loc" id="scene-loc"></span>
+        <span class="mood-chip" id="mood-chip">CALM</span>
+        <span class="scene-summary" id="scene-summary"></span>
+      </div>
+
+      <div class="log-stream" id="log-stream" aria-live="polite"></div>
+
+      <div class="composer">
+        <div class="action-checks" id="action-checks" hidden></div>
+        <div class="composer-top">
+          <span class="gm-status" id="gm-status">AI GM 대기 중</span>
+          <span class="pending-badge" id="pending-badge" hidden>전달 대기 0</span>
+        </div>
+        <div class="composer-box">
+          <textarea id="composer-input" rows="2" maxlength="400" placeholder="조사 행동이나 대사를 적어 주세요. (Enter 전달 · Shift+Enter 줄바꿈)"></textarea>
+          <div class="composer-buttons">
+            <button class="btn btn-ghost" id="btn-say" title="대사를 기록">말하기</button>
+            <button class="btn btn-ghost" id="btn-act">행동 기록</button>
+            <button class="btn btn-ghost" id="btn-gm-afk" hidden>⏭️ 자리비움 제외</button>
+            <button class="btn btn-primary" id="btn-gm">AI GM 진행</button>
+          </div>
+        </div>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+    </section>
+
+    <!-- 주사위 -->
+    <section class="panel panel-dice" data-panel="dice" aria-label="주사위">
+      <div class="panel-head">
+        <h3>DICE · 판정</h3>
+        <span class="count">d20</span>
+      </div>
+      <div class="dice-tray" id="dice-tray">
+        <button class="die-btn" data-sides="20"><span class="die-shape d20">d20</span><em>20면체</em></button>
+        <button class="die-btn" data-sides="12"><span class="die-shape d12">d12</span><em>12면체</em></button>
+        <button class="die-btn" data-sides="10"><span class="die-shape d10">d10</span><em>10면체</em></button>
+        <button class="die-btn" data-sides="8"><span class="die-shape d8">d8</span><em>8면체</em></button>
+        <button class="die-btn" data-sides="6"><span class="die-shape d6">d6</span><em>6면체</em></button>
+        <button class="die-btn" data-sides="4"><span class="die-shape d4">d4</span><em>4면체</em></button>
+      </div>
+
+      <div class="dice-mod">
+        <label class="field">
+          <span class="field-label">능력치 보정</span>
+          <select id="dice-stat" class="select">
+            <option value="">보정 없음</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">DC <em>(선택)</em></span>
+          <input id="dice-dc" type="number" min="2" max="30" placeholder="13" inputmode="numeric" />
+        </label>
+      </div>
+      <button class="btn btn-ghost btn-block" id="btn-stat-roll">능력치 보정 d20 굴리기</button>
+
+      <div class="panel-sub">
+        <h4>GM 판정 요구</h4>
+        <div class="check-list" id="check-list"></div>
+      </div>
+
+      <div class="panel-sub">
+        <h4>AI GM 열쇠</h4>
+        <div class="key-line" id="key-line">확인 중…</div>
+        <a class="mini-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 Gemini 키 발급 →</a>
+      </div>
+    </section>
+
+    <nav class="tabbar" aria-label="패널 전환">
+      <button class="tab-btn" data-tab="log" aria-selected="true">기록</button>
+      <button class="tab-btn" data-tab="party" aria-selected="false">파티<span class="tab-badge" id="tab-party-badge" hidden></span></button>
+      <button class="tab-btn" data-tab="dice" aria-selected="false">주사위<span class="tab-badge" id="tab-dice-badge" hidden></span></button>
+    </nav>
+  </div>
+</main>
+
+<!-- ══════════════════ 모달 ══════════════════ -->
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header class="modal-head">
+      <h3 id="modal-title">제목</h3>
+      <button class="icon-btn" id="modal-close" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="dice-layer" id="dice-layer" aria-hidden="true"></div>
+<div class="whisper-layer" id="whisper-layer" aria-live="polite"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

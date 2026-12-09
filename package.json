@@ -1,0 +1,22 @@
+{
+  "name": "trpg-occult",
+  "version": "1.0.0",
+  "private": true,
+  "description": "자정기록 — 현대 오컬트 × 라이트 D&D 실시간 멀티플레이 AI GM TRPG",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}
