@@ -193,6 +193,7 @@ function createRoom({ name, theme, hint }) {
     ending: null,
     players: [],
     log: [],
+    chat: [],
     pending: [],
     checks: [],
     suggestions: [],
@@ -307,6 +308,7 @@ function publicRoom(room, opts = {}) {
       };
     }),
     log: room.log.slice(-300),
+    chat: (room.chat || []).slice(-200),
     pendingCount: room.pending.length,
     checks: room.checks,
     suggestions: room.suggestions,
@@ -869,7 +871,7 @@ function applyGmResult(room, result) {
   return { lines: systemLines, whispers: result.whispers || [], ending: room.ending };
 }
 
-/** 재시작 투표 통과 시 세션 초기화 */
+/** 재시작 투표 통과 시 세션 초기화 (파티 잡담 room.chat 은 방에 그대로 남긴다) */
 function resetSession(room) {
   room.log = [];
   room.pending = [];

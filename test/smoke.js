@@ -228,6 +228,11 @@ async function main() {
     check('index.html 본문 서빙', homeHtml.includes('자정기록') && homeHtml.includes('id="view-room"'));
     check('socket.io 클라이언트 스크립트 포함', homeHtml.includes('/socket.io/socket.io.js'));
     check('미니맵·판정 바 요소 포함', homeHtml.includes('id="map-grid"') && homeHtml.includes('id="action-checks"'));
+    check('사건창·행동창·채팅창 마크업',
+      homeHtml.includes('id="case-stream"') && homeHtml.includes('id="action-stream"') && homeHtml.includes('id="chat-stream"'));
+    check('채팅 전용 입력창 · 말하기', homeHtml.includes('id="chat-input"') && homeHtml.includes('id="btn-chat-say"'));
+    check('모바일 3창 탭',
+      homeHtml.includes('data-tab="case"') && homeHtml.includes('data-tab="action"') && homeHtml.includes('data-tab="chat"') && homeHtml.includes('data-tab="party"'));
 
     const css = await fetch(`${BASE}/style.css`);
     check('style.css 서빙', css.status === 200 && (await css.text()).length > 8000);
@@ -325,6 +330,29 @@ async function main() {
     const noKeyRun = await ack(a, 'gm:run', {});
     check('키 없으면 GM 진행 거부 + 안내', noKeyRun.ok === false, JSON.stringify(noKeyRun));
 
+    console.log('\n[4b] 채팅창 분리 · 사건/행동과 격리');
+    const chatStateOnB = once(b, 'room:state', (s) => (s.chat || []).some((m) => m.text.includes('몇 시에 모임')));
+    const chatRes = await ack(b, 'chat:say', { text: '오늘 다들 몇 시에 모임?' });
+    check('chat:say ack', chatRes.ok === true, JSON.stringify(chatRes));
+    const chatState = await chatStateOnB;
+    const chatMsg = (chatState.chat || []).find((m) => m.text.includes('몇 시에 모임'));
+    check('채팅 메시지 본문 · 발신자', Boolean(chatMsg) && chatMsg.name === '테스터B', JSON.stringify(chatMsg));
+    check('채팅은 GM 전달 대기열에 들어가지 않음', chatState.pendingCount === opened.state.pendingCount,
+      `${opened.state.pendingCount} → ${chatState.pendingCount}`);
+    check('채팅은 사건 기록(log)에 섞이지 않음', !chatState.log.some((e) => e.text && String(e.text).includes('몇 시에 모임')));
+
+    await new Promise((r) => setTimeout(r, 800));
+    const sayRes = await ack(b, 'log:action', { text: '이건 채팅으로 가야 하는 대사', kind: 'say' });
+    check('말하기(kind=say)는 채팅으로 라우팅', sayRes.ok === true && sayRes.chat === true, JSON.stringify(sayRes));
+    const afterSay = await ack(a, 'room:reconnect', { code, playerId: created.playerId, token: created.token });
+    check('말하기는 행동 대기열을 늘리지 않음', afterSay.state.pendingCount === chatState.pendingCount,
+      `${chatState.pendingCount} → ${afterSay.state.pendingCount}`);
+    check('말하기는 action 기록을 만들지 않음',
+      !afterSay.state.log.some((e) => e.type === 'action' && String(e.text).includes('이건 채팅으로')));
+
+    const blankChat = await ack(b, 'chat:say', { text: '   ' });
+    check('빈 채팅 거부', blankChat.ok === false, JSON.stringify(blankChat));
+
     console.log('\n[5] 중간 합류 보정');
     const c = await connect();
     sockets.push(c);
@@ -361,6 +389,7 @@ async function main() {
     check('방장이 아니면 키 변경 거부', nonHostSet.ok === false, JSON.stringify(nonHostSet));
 
     console.log('\n[8] 과반수 재시작 투표');
+    await ack(b, 'chat:say', { text: '재시작 전 마지막 잡담' });
     const voteStateOnC = once(c, 'room:state', (s) => !s.vote && s.turn === 0 && s.log.some((e) => e.kind === 'restart'));
     const voteStart = await ack(b, 'vote:start', {});
     check('투표 시작', voteStart.ok === true, JSON.stringify(voteStart));
@@ -378,6 +407,7 @@ async function main() {
     check('재시작 시 파멸도·단서 초기화', passedState.doom === 0 && passedState.clues.length === 0);
     check('재시작 시 HP/SAN 회복', passedState.players.every((p) => p.hp.cur === p.hp.max && p.san.cur === p.san.max));
     check('재시작 시 보급품 정리', passedState.players.every((p) => p.items.length === 0 && p.boon === 0));
+    check('재시작 후에도 채팅은 유지', (passedState.chat || []).some((m) => m.text.includes('재시작 전 마지막 잡담')));
 
     console.log('\n[9] 단위: 중간 합류 70% 하한');
     const room2 = G.createRoom({ name: '단위 테스트', theme: 'occult' });

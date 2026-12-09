@@ -1052,7 +1052,6 @@ textarea { resize: vertical; line-height: 1.6; }
   .entry.narration { font-size: 14.5px; line-height: 1.9; padding-left: 10px; }
   .composer { padding: 7px 8px 8px; }
   .composer-buttons .btn { padding: 6px 9px; font-size: 10px; }
-  .composer-buttons #btn-say { display: none; }
   .scene-banner { padding: 7px 12px; }
   .panel-head { padding: 8px 10px 6px; }
   .dice-tray { grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 0 8px; }
@@ -1408,3 +1407,153 @@ body[data-mood="otherworld"] .vignette { background: radial-gradient(ellipse at 
   .end-title { font-size: 17px; }
   .whisper p { font-size: 14px; }
 }
+
+/* ═══════════════ 세 창 분리: 사건창 · 행동창 · 채팅창 ═══════════════ */
+
+.room-center,
+.room-side {
+  display: flex; flex-direction: column;
+  gap: 8px; min-height: 0; min-width: 0;
+}
+.room-center > .vote-bar { flex: 0 0 auto; }
+
+.panel-case { flex: 1 1 auto; min-height: 0; }
+.panel-action { flex: 0 0 40%; min-height: 264px; }
+.panel-dice { flex: 0 1 auto; max-height: 47%; }
+.panel-chat { flex: 1 1 auto; min-height: 148px; }
+
+/* ── 행동창 ── */
+.turn-bar {
+  flex: 0 0 auto;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  min-height: 27px;
+  padding: 5px 10px 6px;
+  border-bottom: 1px solid rgba(231, 225, 205, 0.06);
+  background: #060605;
+}
+.tb-label {
+  font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+.tb-hint { font-family: var(--mono); font-size: 9px; line-height: 1.45; color: var(--ink-faint); }
+.turn-chip {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.02em;
+  color: var(--ink-faint); border: 1px dashed var(--line);
+  padding: 0 5px; white-space: nowrap;
+}
+.turn-chip.done {
+  color: #cfe0c6; border-style: solid; border-color: rgba(140, 178, 132, 0.45);
+  background: rgba(140, 178, 132, 0.08);
+}
+
+.action-stream {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: 9px 12px 8px;
+  display: flex; flex-direction: column; gap: 7px;
+  background: #070706;
+}
+.action-stream .entry.action .a-icon { width: 20px; height: 20px; font-size: 10px; }
+.action-stream .entry.action .a-text { font-size: 12.5px; line-height: 1.55; }
+.action-stream .entry.action .a-name { font-size: 9.5px; }
+.action-stream .entry.dice { justify-content: flex-start; }
+.action-stream .dice-line { font-size: 10.5px; padding: 3px 8px 3px 5px; gap: 6px; }
+.action-stream .dice-line .roll { font-size: 12px; }
+.action-stream .entry.system { justify-content: flex-start; }
+.action-stream .entry.system .s-text { text-align: left; font-size: 9.5px; }
+.action-stream .entry.narration { font-size: 13px; }
+
+.turn-divider { display: flex; align-items: center; gap: 8px; margin: 2px 0 1px; }
+.turn-divider::before,
+.turn-divider::after { content: ""; flex: 1; height: 1px; background: var(--blood-dim); }
+.turn-divider span {
+  font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.18em;
+  color: var(--blood-hi); white-space: nowrap;
+}
+.stream-empty {
+  margin: 0; padding: 7px 8px;
+  border: 1px dashed var(--line);
+  font-family: var(--mono); font-size: 9.5px; line-height: 1.5;
+  color: var(--ink-faint); text-align: center;
+}
+.log-empty.small { font-size: 10.5px; line-height: 1.8; padding: 12px; }
+
+/* ── 채팅창 ── */
+.chat-stream {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: 10px 12px 8px;
+  display: flex; flex-direction: column; gap: 7px;
+  background: #070706;
+}
+.chat-sys {
+  font-family: var(--mono); font-size: 9px; line-height: 1.45;
+  color: var(--ink-faint); text-align: center; padding: 1px 0;
+}
+.chat-msg {
+  border-left: 2px solid rgba(231, 225, 205, 0.1);
+  padding: 1px 0 1px 7px;
+  animation: rise 0.25s ease both;
+}
+.chat-msg.is-me { border-left-color: var(--blood); }
+.cm-top { display: flex; align-items: baseline; gap: 6px; }
+.cm-name {
+  font-family: var(--mono); font-size: 9.5px; color: var(--ghost);
+  letter-spacing: 0.04em;
+}
+.chat-msg.is-me .cm-name { color: var(--blood-hi); }
+.cm-time { font-family: var(--mono); font-size: 8px; color: var(--ink-faint); }
+.cm-text {
+  font-size: 12.5px; line-height: 1.6; color: #d9d2bf;
+  white-space: pre-wrap; word-break: break-word;
+}
+
+.chat-composer {
+  flex: 0 0 auto;
+  display: flex; align-items: flex-end; gap: 5px;
+  padding: 6px 8px 8px;
+  border-top: 1px solid rgba(231, 225, 205, 0.08);
+  background: #060606;
+}
+.chat-composer textarea {
+  flex: 1; min-height: 34px; max-height: 92px; resize: none;
+  background: #050505; border: 1px solid var(--line);
+  padding: 7px 9px; font-size: 12.5px; line-height: 1.5; color: var(--ink);
+}
+.chat-composer textarea:focus { outline: none; border-color: var(--blood-dim); box-shadow: none; }
+.chat-composer .btn { flex: 0 0 auto; height: 34px; }
+
+/* 분위기(mood) 색 전환은 사건창에 적용 */
+body[data-mood="horror"] .panel-case { box-shadow: inset 0 0 0 1px rgba(179, 38, 30, 0.24), inset 0 0 60px rgba(140, 20, 16, 0.18); }
+body[data-mood="otherworld"] .panel-case { box-shadow: inset 0 0 0 1px rgba(200, 60, 70, 0.28), inset 0 0 70px rgba(150, 20, 40, 0.22); }
+body[data-mood="mystery"] .panel-case { box-shadow: inset 0 0 0 1px rgba(120, 150, 190, 0.14); }
+
+@media (max-width: 1180px) {
+  .room-grid { grid-template-columns: 254px minmax(0, 1fr) 292px; }
+}
+
+@media (max-width: 1000px) {
+  .room-center,
+  .room-side { display: contents; }
+  .panel-case,
+  .panel-action,
+  .panel-chat,
+  .panel-dice {
+    flex: 1 1 auto; height: auto; max-height: none; min-height: 0;
+  }
+  .room-grid > .vote-bar { order: -1; }
+  .tabbar .tab-btn { font-size: 10px; padding: 8px 2px; letter-spacing: 0.02em; }
+  .panel-chat { min-height: 0; }
+}
+
+@media (max-width: 760px) {
+  .action-stream { padding: 8px 9px 6px; gap: 6px; }
+  .chat-stream { padding: 8px 9px 6px; gap: 6px; }
+  .turn-bar { padding: 4px 8px 5px; }
+  .panel-action { min-height: 0; }
+}
+
+/* 서사 항목의 템플릿 줄바꿈이 그대로 렌더되지 않도록 pre-wrap은 본문에만 */
+.entry.narration { white-space: normal; }
+.entry.narration .n-text { white-space: pre-wrap; }
+
+/* 채팅은 짧을 때도 아래에서부터 쌓인다 */
+.chat-stream > :first-child { margin-top: auto; }

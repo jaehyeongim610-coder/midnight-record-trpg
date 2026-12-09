@@ -170,7 +170,7 @@
   </header>
 
   <div class="room-grid">
-    <!-- 파티 -->
+    <!-- ① 파티 (좌측) -->
     <section class="panel panel-party" data-panel="party" aria-label="파티">
       <div class="panel-head">
         <h3>CASE PARTY</h3>
@@ -205,8 +205,7 @@
       </div>
     </section>
 
-    <!-- 기록 -->
-    <section class="panel panel-log" data-panel="log" aria-label="기록">
+    <div class="room-center">
       <div class="vote-bar" id="vote-bar" hidden>
         <span class="vb-stamp">VOTE</span>
         <div class="vb-body">
@@ -220,80 +219,115 @@
         </div>
       </div>
 
-      <div class="scene-banner" id="scene-banner" hidden>
-        <span class="scene-kicker">SCENE</span>
-        <strong id="scene-title">-</strong>
-        <span class="scene-loc" id="scene-loc"></span>
-        <span class="mood-chip" id="mood-chip">CALM</span>
-        <span class="scene-summary" id="scene-summary"></span>
-      </div>
-
-      <div class="log-stream" id="log-stream" aria-live="polite"></div>
-
-      <div class="composer">
-        <div class="action-checks" id="action-checks" hidden></div>
-        <div class="composer-top">
-          <span class="gm-status" id="gm-status">AI GM 대기 중</span>
-          <span class="pending-badge" id="pending-badge" hidden>전달 대기 0</span>
+      <!-- ② 사건창: AI GM 서사 · 사건 기록 -->
+      <section class="panel panel-case" data-panel="case" aria-label="사건창">
+        <div class="panel-head">
+          <h3>CASE FILE · 사건</h3>
+          <span class="count" id="case-count">SCENE 0</span>
         </div>
-        <div class="composer-box">
-          <textarea id="composer-input" rows="2" maxlength="400" placeholder="조사 행동이나 대사를 적어 주세요. (Enter 전달 · Shift+Enter 줄바꿈)"></textarea>
-          <div class="composer-buttons">
-            <button class="btn btn-ghost" id="btn-say" title="대사를 기록">말하기</button>
-            <button class="btn btn-ghost" id="btn-act">행동 기록</button>
-            <button class="btn btn-ghost" id="btn-gm-afk" hidden>⏭️ 자리비움 제외</button>
-            <button class="btn btn-primary" id="btn-gm">AI GM 진행</button>
+
+        <div class="scene-banner" id="scene-banner" hidden>
+          <span class="scene-kicker">SCENE</span>
+          <strong id="scene-title">-</strong>
+          <span class="scene-loc" id="scene-loc"></span>
+          <span class="mood-chip" id="mood-chip">CALM</span>
+          <span class="scene-summary" id="scene-summary"></span>
+        </div>
+
+        <div class="log-stream case-stream" id="case-stream" aria-live="polite"></div>
+      </section>
+
+      <!-- ③ 행동창: 이번 턴 행동 선언 · 주사위 판정 -->
+      <section class="panel panel-action" data-panel="action" aria-label="행동창">
+        <div class="panel-head">
+          <h3>ACTION · 행동</h3>
+          <span class="count" id="action-count">0</span>
+        </div>
+
+        <div class="turn-bar" id="turn-bar"></div>
+        <div class="action-stream" id="action-stream" aria-live="polite"></div>
+
+        <div class="composer">
+          <div class="action-checks" id="action-checks" hidden></div>
+          <div class="composer-top">
+            <span class="gm-status" id="gm-status">AI GM 대기 중</span>
+            <span class="pending-badge" id="pending-badge" hidden>전달 대기 0</span>
           </div>
+          <div class="composer-box">
+            <textarea id="composer-input" rows="2" maxlength="400" placeholder="이번 턴에 할 행동(또는 대사)을 적어 주세요. (Enter 행동 제출 · Shift+Enter 줄바꿈)"></textarea>
+            <div class="composer-buttons">
+              <button class="btn btn-ghost" id="btn-gm-afk" hidden>⏭️ 자리비움 제외</button>
+              <button class="btn btn-ghost" id="btn-act">행동 제출</button>
+              <button class="btn btn-primary" id="btn-gm">AI GM 진행</button>
+            </div>
+          </div>
+          <div class="suggestions" id="suggestions"></div>
         </div>
-        <div class="suggestions" id="suggestions"></div>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <!-- 주사위 -->
-    <section class="panel panel-dice" data-panel="dice" aria-label="주사위">
-      <div class="panel-head">
-        <h3>DICE · 판정</h3>
-        <span class="count">d20</span>
-      </div>
-      <div class="dice-tray" id="dice-tray">
-        <button class="die-btn" data-sides="20"><span class="die-shape d20">d20</span><em>20면체</em></button>
-        <button class="die-btn" data-sides="12"><span class="die-shape d12">d12</span><em>12면체</em></button>
-        <button class="die-btn" data-sides="10"><span class="die-shape d10">d10</span><em>10면체</em></button>
-        <button class="die-btn" data-sides="8"><span class="die-shape d8">d8</span><em>8면체</em></button>
-        <button class="die-btn" data-sides="6"><span class="die-shape d6">d6</span><em>6면체</em></button>
-        <button class="die-btn" data-sides="4"><span class="die-shape d4">d4</span><em>4면체</em></button>
-      </div>
+    <div class="room-side">
+      <!-- 주사위 -->
+      <section class="panel panel-dice" data-panel="dice" aria-label="주사위">
+        <div class="panel-head">
+          <h3>DICE · 판정</h3>
+          <span class="count">d20</span>
+        </div>
+        <div class="dice-tray" id="dice-tray">
+          <button class="die-btn" data-sides="20"><span class="die-shape d20">d20</span><em>20면체</em></button>
+          <button class="die-btn" data-sides="12"><span class="die-shape d12">d12</span><em>12면체</em></button>
+          <button class="die-btn" data-sides="10"><span class="die-shape d10">d10</span><em>10면체</em></button>
+          <button class="die-btn" data-sides="8"><span class="die-shape d8">d8</span><em>8면체</em></button>
+          <button class="die-btn" data-sides="6"><span class="die-shape d6">d6</span><em>6면체</em></button>
+          <button class="die-btn" data-sides="4"><span class="die-shape d4">d4</span><em>4면체</em></button>
+        </div>
 
-      <div class="dice-mod">
-        <label class="field">
-          <span class="field-label">능력치 보정</span>
-          <select id="dice-stat" class="select">
-            <option value="">보정 없음</option>
-          </select>
-        </label>
-        <label class="field">
-          <span class="field-label">DC <em>(선택)</em></span>
-          <input id="dice-dc" type="number" min="2" max="30" placeholder="13" inputmode="numeric" />
-        </label>
-      </div>
-      <button class="btn btn-ghost btn-block" id="btn-stat-roll">능력치 보정 d20 굴리기</button>
+        <div class="dice-mod">
+          <label class="field">
+            <span class="field-label">능력치 보정</span>
+            <select id="dice-stat" class="select">
+              <option value="">보정 없음</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">DC <em>(선택)</em></span>
+            <input id="dice-dc" type="number" min="2" max="30" placeholder="13" inputmode="numeric" />
+          </label>
+        </div>
+        <button class="btn btn-ghost btn-block" id="btn-stat-roll">능력치 보정 d20 굴리기</button>
 
-      <div class="panel-sub">
-        <h4>GM 판정 요구</h4>
-        <div class="check-list" id="check-list"></div>
-      </div>
+        <div class="panel-sub">
+          <h4>GM 판정 요구</h4>
+          <div class="check-list" id="check-list"></div>
+        </div>
 
-      <div class="panel-sub">
-        <h4>AI GM 열쇠</h4>
-        <div class="key-line" id="key-line">확인 중…</div>
-        <a class="mini-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 Gemini 키 발급 →</a>
-      </div>
-    </section>
+        <div class="panel-sub">
+          <h4>AI GM 열쇠</h4>
+          <div class="key-line" id="key-line">확인 중…</div>
+          <a class="mini-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 Gemini 키 발급 →</a>
+        </div>
+      </section>
+
+      <!-- ④ 채팅창: 파티 잡담 / OOC -->
+      <section class="panel panel-chat" data-panel="chat" aria-label="채팅창">
+        <div class="panel-head">
+          <h3>PARTY CHAT · 잡담</h3>
+          <span class="count" id="chat-count">0</span>
+        </div>
+        <div class="chat-stream" id="chat-stream" aria-live="polite"></div>
+        <div class="chat-composer">
+          <textarea id="chat-input" rows="1" maxlength="240" placeholder="파티 잡담 · OOC" title="Enter 전송 · Shift+Enter 줄바꿈"></textarea>
+          <button class="btn btn-ghost btn-sm" id="btn-chat-say" title="채팅 보내기">말하기</button>
+        </div>
+      </section>
+    </div>
 
     <nav class="tabbar" aria-label="패널 전환">
-      <button class="tab-btn" data-tab="log" aria-selected="true">기록</button>
-      <button class="tab-btn" data-tab="party" aria-selected="false">파티<span class="tab-badge" id="tab-party-badge" hidden></span></button>
-      <button class="tab-btn" data-tab="dice" aria-selected="false">주사위<span class="tab-badge" id="tab-dice-badge" hidden></span></button>
+      <button class="tab-btn" data-tab="case" aria-selected="true">사건</button>
+      <button class="tab-btn" data-tab="action" aria-selected="false">행동<span class="tab-badge" id="tab-action-badge" hidden></span></button>
+      <button class="tab-btn" data-tab="chat" aria-selected="false">채팅<span class="tab-badge" id="tab-chat-badge" hidden></span></button>
+      <button class="tab-btn" data-tab="party" aria-selected="false">파티</button>
+      <button class="tab-btn" data-tab="dice" aria-selected="false">주사위</button>
     </nav>
   </div>
 </main>

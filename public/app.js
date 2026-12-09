@@ -211,10 +211,14 @@
     view: 'home',
     room: null,
     me: { code: null, playerId: null, token: null },
-    tab: 'log',
+    tab: 'case',
     diceQueue: [],
     diceBusy: false,
     lastLogId: null,
+    lastCaseId: null,
+    lastActionId: null,
+    lastChatId: null,
+    chatSeen: 0,
     lastWorld: null,
     shownEnding: null,
     socketReady: false,
@@ -257,7 +261,10 @@
     socket.on('whisper', (w) => showWhisper(w));
 
     socket.on('gm:done', () => {
-      requestAnimationFrame(() => scrollLogToBottom(true));
+      requestAnimationFrame(() => {
+        scrollPanelToBottom('#case-stream', true);
+        scrollPanelToBottom('#action-stream', true);
+      });
     });
   }
 
@@ -615,16 +622,22 @@
     if (!roomState) return;
     state.room = roomState;
     state.view = 'room';
-    state.tab = 'log';
+    state.tab = 'case';
     state.lastLogId = null;
+    state.lastCaseId = null;
+    state.lastActionId = null;
+    state.lastChatId = null;
+    state.chatSeen = (roomState.chat || []).length;
     document.body.dataset.view = 'room';
     $('#view-home').hidden = true;
     $('#view-room').hidden = false;
     history.replaceState({ code: roomState.code }, '', `/room/${roomState.code}`);
     applyTab();
     renderRoom();
-    scrollLogToBottom(false);
-    setTimeout(() => $('#composer-input').focus(), 150);
+    scrollPanelToBottom('#case-stream', false);
+    scrollPanelToBottom('#action-stream', false);
+    scrollPanelToBottom('#chat-stream', false);
+    if (!('ontouchstart' in window)) setTimeout(() => $('#composer-input').focus(), 150);
   }
 
   function goHome() {
@@ -663,6 +676,8 @@
     $('#room-code').textContent = room.code;
     $('#room-phase').textContent = room.phase === 'playing' ? `장면 ${room.turn}` : '대기 중';
     $('#party-count').textContent = `${room.players.length}/${room.maxPlayers}`;
+    const caseCount = $('#case-count');
+    if (caseCount) caseCount.textContent = `SCENE ${room.turn}`;
 
     const startBtn = $('#btn-start');
     startBtn.hidden = room.phase === 'playing';
@@ -687,13 +702,16 @@
     renderVote(room);
     renderMap(room);
     maybeShowEnding(room);
-    renderLog(room);
+    renderCase(room);
+    renderAction(room);
+    renderChat(room);
     renderChecks(room);
     renderActionChecks(room);
     renderSuggestions(room);
     renderKeyLine(room);
     renderDiceStatSelect();
     renderComposerState(room);
+    updateTabBadges(room);
   }
 
   function renderParty(room) {
@@ -933,33 +951,182 @@
     return '';
   }
 
-  function renderLog(room) {
-    const stream = $('#log-stream');
+  // ──────────────────── 세 창 분리: 사건 / 행동 / 채팅 ────────────────────
+
+  // 사건창에 남는 시스템 기록(장면·단서·상태·이면세계). 메타 알림은 채팅창으로 보낸다.
+  const CHAT_SYSTEM_KINDS = new Set(['open', 'join', 'leave', 'host', 'keys', 'vote', 'restart', 'boon', 'info']);
+
+  function isCaseEntry(e) {
+    if (!e) return false;
+    if (e.type === 'narration') return true;
+    if (e.type === 'system') return !CHAT_SYSTEM_KINDS.has(e.kind || 'info');
+    return false;
+  }
+
+  function isActionEntry(e) {
+    if (!e) return false;
+    if (e.type === 'dice') return true;
+    if (e.type === 'action') return e.kind !== 'say';
+    if (e.type === 'system') return e.kind === 'success' || e.kind === 'fail';
+    return false;
+  }
+
+  function lastNarrationIndex(log) {
+    for (let i = log.length - 1; i >= 0; i -= 1) {
+      if (log[i].type === 'narration') return i;
+    }
+    return -1;
+  }
+
+  // ① 사건창 — AI GM 서사와 사건의 상태 변화만
+  function renderCase(room) {
+    const stream = $('#case-stream');
+    if (!stream) return;
     const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 90;
     const prevScroll = stream.scrollTop;
 
-    if (!room.log.length) {
+    const items = room.log.filter(isCaseEntry);
+
+    if (!items.length) {
       stream.innerHTML = `<div class="log-empty">
-        <b>아직 기록이 없다.</b>
+        <b>아직 사건 기록이 없다.</b>
         방장이 「사건 시작」을 누르면 AI GM이 오프닝을 연다.<br>
-        아래에 행동을 적고 「행동 기록」을 누르면 GM에게 전달된다.
+        GM의 서사와 단서·이면세계 변화만 이 창에 쌓인다.
       </div>`;
+      state.lastCaseId = null;
       return;
     }
 
-    stream.innerHTML = room.log.map(entryHtml).join('');
+    stream.innerHTML = items.map((e) => entryHtml(e)).join('');
 
-    const last = room.log[room.log.length - 1];
-    if (nearBottom || state.lastLogId === null) scrollLogToBottom(false);
+    const last = items[items.length - 1];
+    if (nearBottom || state.lastCaseId === null) scrollPanelToBottom('#case-stream', false);
     else stream.scrollTop = prevScroll;
-    state.lastLogId = last.id;
+    state.lastCaseId = last.id;
   }
 
-  function scrollLogToBottom(smooth) {
-    const stream = $('#log-stream');
+  // ② 행동창 — 이번 턴에 제출된 행동 선언과 주사위 판정 결과
+  function renderAction(room) {
+    const stream = $('#action-stream');
     if (!stream) return;
+    const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 70;
+    const prevScroll = stream.scrollTop;
+
+    const boundary = lastNarrationIndex(room.log);
+    const past = [];
+    const current = [];
+    room.log.forEach((e, i) => {
+      if (!isActionEntry(e)) return;
+      if (i > boundary) current.push(e);
+      else past.push(e);
+    });
+
+    let html = '';
+    if (!past.length && !current.length) {
+      html = `<div class="log-empty small">
+        <b>아직 행동이 없다.</b>
+        이번 턴에 할 행동을 아래에 적고 「행동 제출」을 누르면 GM에게 전달된다.
+      </div>`;
+    } else {
+      html = past.map((e) => entryHtml(e)).join('');
+      html += `<div class="turn-divider"><span>이번 턴${current.length ? ` · ${current.length}건` : ''}</span></div>`;
+      html += current.length
+        ? current.map((e) => entryHtml(e)).join('')
+        : '<p class="stream-empty">아직 이번 턴에 제출된 행동이 없다.</p>';
+    }
+    stream.innerHTML = html;
+
+    const last = current.length ? current[current.length - 1] : null;
+    const marker = last ? last.id : `turn${room.turn}`;
+    if (nearBottom || state.lastActionId !== marker) scrollPanelToBottom('#action-stream', false);
+    else stream.scrollTop = prevScroll;
+    state.lastActionId = marker;
+
+    renderTurnBar(room, room.log.slice(boundary + 1));
+  }
+
+  function renderTurnBar(room, turnLog) {
+    const bar = $('#turn-bar');
+    if (!bar) return;
+    const submitted = new Set(
+      (turnLog || []).filter((e) => e.type === 'action' && e.kind !== 'say').map((e) => e.playerId)
+    );
+    const count = $('#action-count');
+
+    if (room.phase === 'ended') {
+      if (count) count.textContent = '';
+      bar.innerHTML = '<span class="tb-hint">사건이 종결되었다. 「재시작」 투표로 새 사건을 열 수 있다.</span>';
+      return;
+    }
+
+    const active = room.players.filter((p) => p.connected && !p.afk);
+    if (room.phase === 'lobby') {
+      if (count) count.textContent = '';
+      bar.innerHTML = `<span class="tb-hint">「사건 시작」을 누르면 AI GM이 오프닝을 연다. 오프닝 전에도 행동을 적어 둘 수 있다.</span>`;
+      return;
+    }
+    if (!active.length) {
+      if (count) count.textContent = '';
+      bar.innerHTML = '<span class="tb-hint">지금 활동 중인 조사자가 없다.</span>';
+      return;
+    }
+    const doneCount = active.filter((p) => submitted.has(p.id)).length;
+    if (count) count.textContent = doneCount ? `${doneCount}명 제출` : '';
+    bar.innerHTML =
+      `<span class="tb-label">제출 ${doneCount}/${active.length}</span>` +
+      active
+        .map(
+          (p) =>
+            `<span class="turn-chip${submitted.has(p.id) ? ' done' : ''}">${submitted.has(p.id) ? '✓' : '○'} ${esc(p.name)}</span>`
+        )
+        .join('');
+  }
+
+  function chatMsgHtml(m) {
+    const mine = m.playerId === state.me.playerId;
+    return `<div class="chat-msg${mine ? ' is-me' : ''}">
+      <div class="cm-top"><span class="cm-name">${esc(m.name)}</span><span class="cm-time">${hhmm(m.t)}</span></div>
+      <div class="cm-text">${esc(m.text)}</div>
+    </div>`;
+  }
+
+  // ③ 채팅창 — 파티 잡담/OOC + 초대·입장 같은 메타 알림
+  function renderChat(room) {
+    const stream = $('#chat-stream');
+    if (!stream) return;
+    const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 70;
+    const prevScroll = stream.scrollTop;
+
+    const meta = room.log
+      .filter((e) => e.type === 'system' && CHAT_SYSTEM_KINDS.has(e.kind || 'info'))
+      .map((e) => ({ t: e.t, html: `<div class="chat-sys">${esc(e.text)}</div>` }));
+    const msgs = (room.chat || []).map((m) => ({ t: m.t, html: chatMsgHtml(m) }));
+    const items = meta.concat(msgs).sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-200);
+
+    $('#chat-count').textContent = String((room.chat || []).length);
+
+    if (!items.length) {
+      stream.innerHTML = `<div class="log-empty small">
+        <b>아직 잡담이 없다.</b>
+        사건과 상관없는 이야기·작전 회의는 여기서 나누면 사건창이 깔끔하게 유지된다.
+      </div>`;
+      state.lastChatId = null;
+      return;
+    }
+
+    stream.innerHTML = items.map((i) => i.html).join('');
+    const last = items[items.length - 1];
+    const marker = `${last.t}|${last.html.length}`;
+    if (nearBottom || state.lastChatId !== marker) scrollPanelToBottom('#chat-stream', false);
+    else stream.scrollTop = prevScroll;
+    state.lastChatId = marker;
+  }
+
+  function scrollPanelToBottom(sel, smooth) {
+    const el = $(sel);
+    if (!el) return;
     requestAnimationFrame(() => {
-      stream.scrollTo({ top: stream.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+      el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
     });
   }
 
@@ -1099,7 +1266,7 @@
     });
 
     $('#btn-act').addEventListener('click', () => sendAction('action'));
-    $('#btn-say').addEventListener('click', () => sendAction('say'));
+    $('#btn-chat-say').addEventListener('click', sendChat);
 
     const runGm = async (btn) => {
       if (btn) btn.disabled = true;
@@ -1144,6 +1311,18 @@
       input.style.height = `${Math.min(120, input.scrollHeight)}px`;
     });
 
+    const chatInput = $('#chat-input');
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
+    chatInput.addEventListener('input', () => {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = `${Math.min(90, chatInput.scrollHeight)}px`;
+    });
+
     $$('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.tab = btn.dataset.tab;
@@ -1159,6 +1338,19 @@
   function applyTab() {
     $$('.tab-btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
     $$('.panel').forEach((p) => p.classList.toggle('is-active', p.dataset.panel === state.tab));
+    if (state.room) {
+      if (state.tab === 'chat') state.chatSeen = (state.room.chat || []).length;
+      updateTabBadges(state.room);
+    }
+  }
+
+  function updateTabBadges(room) {
+    if (!room) return;
+    const actionBadge = $('#tab-action-badge');
+    if (actionBadge) actionBadge.hidden = !(room.pendingCount > 0 && state.tab !== 'action');
+    const chatBadge = $('#tab-chat-badge');
+    const unseen = (room.chat || []).length - (state.chatSeen || 0);
+    if (chatBadge) chatBadge.hidden = !(unseen > 0 && state.tab !== 'chat');
   }
 
   async function rollDice(sides, stat) {
@@ -1182,6 +1374,22 @@
     const res = await emitAck('log:action', { text, kind });
     if (!res || !res.ok) {
       toast((res && res.error) || '기록하지 못했습니다.', 'error');
+      return;
+    }
+    input.value = '';
+    input.style.height = 'auto';
+  }
+
+  async function sendChat() {
+    const input = $('#chat-input');
+    const text = input.value.trim();
+    if (!text) {
+      input.focus();
+      return;
+    }
+    const res = await emitAck('chat:say', { text });
+    if (!res || !res.ok) {
+      toast((res && res.error) || '채팅을 보내지 못했습니다.', 'error');
       return;
     }
     input.value = '';

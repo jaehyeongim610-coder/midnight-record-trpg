@@ -102,6 +102,25 @@ function toast(room, text, kind = 'error') {
   io.to(room.code).emit('toast', { text, kind });
 }
 
+/** 채팅창(파티 잡담/OOC) 전용 메시지. 사건 기록·GM 전달 대기열과 완전히 분리된다. */
+let chatSeq = 0;
+function pushChat(room, player, text) {
+  if (!Array.isArray(room.chat)) room.chat = [];
+  chatSeq += 1;
+  const msg = {
+    id: `m${Date.now().toString(36)}${chatSeq}`,
+    t: Date.now(),
+    playerId: player.id,
+    name: player.name,
+    classId: player.classId,
+    className: G.CLASS_MAP[player.classId].name,
+    text: G.cleanMultiline(text, 240),
+  };
+  room.chat.push(msg);
+  if (room.chat.length > 200) room.chat = room.chat.slice(-200);
+  return msg;
+}
+
 function context(socket) {
   const session = socket.data.session;
   if (!session) return { error: '아직 방에 들어가지 않았습니다.' };
@@ -391,6 +410,26 @@ io.on('connection', (socket) => {
     if (typeof ack === 'function') ack({ ok: true });
   });
 
+  socket.on('chat:say', (payload = {}, ack) => {
+    const ctx = context(socket);
+    if (ctx.error) return typeof ack === 'function' && ack({ ok: false, error: ctx.error });
+    const { room, player } = ctx;
+    const text = G.cleanMultiline(payload.text, 240);
+    if (!text) return typeof ack === 'function' && ack({ ok: false, error: '빈 메시지입니다.' });
+
+    const now = Date.now();
+    if (player._lastChat && now - player._lastChat < 400) {
+      return typeof ack === 'function' && ack({ ok: false, error: '너무 빠릅니다.' });
+    }
+    player._lastChat = now;
+
+    touchPlayer(player);
+    pushChat(room, player, text);
+    touch(room);
+    broadcast(room);
+    if (typeof ack === 'function') ack({ ok: true });
+  });
+
   socket.on('log:action', (payload = {}, ack) => {
     const ctx = context(socket);
     if (ctx.error) return typeof ack === 'function' && ack({ ok: false, error: ctx.error });
@@ -406,6 +445,15 @@ io.on('connection', (socket) => {
 
     const kind = payload.kind === 'say' ? 'say' : 'action';
     touchPlayer(player);
+
+    // 과거 클라이언트 호환: kind='say' 는 사건 기록이 아니라 채팅창으로 보낸다.
+    if (kind === 'say') {
+      pushChat(room, player, text);
+      touch(room);
+      broadcast(room);
+      return typeof ack === 'function' && ack({ ok: true, chat: true });
+    }
+
     player.metrics = player.metrics || { rolls: 0, crits: 0, actions: 0 };
     player.metrics.actions += 1;
     const e = G.entry('action', {
