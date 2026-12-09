@@ -1189,9 +1189,11 @@
 
   function renderKeyLine(room) {
     const el = $('#key-line');
+    const link = $('.key-sub .mini-link');
+    if (link) link.hidden = Boolean(room.key.server);
     if (room.key.server) {
       el.className = 'key-line ok';
-      el.textContent = `서버 공용 키 사용 중 · 폴백 ${room.modelChain.join(' → ')}`;
+      el.textContent = '서버 공용 키 사용 중 — 따로 넣을 필요 없음';
     } else if (room.key.room) {
       el.className = 'key-line ok';
       el.textContent = '이 방 전용 키 연결됨 (서버 메모리에만 보관)';

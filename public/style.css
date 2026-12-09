@@ -1419,7 +1419,7 @@ body[data-mood="otherworld"] .vignette { background: radial-gradient(ellipse at 
 
 .panel-case { flex: 1 1 auto; min-height: 0; }
 .panel-action { flex: 0 0 40%; min-height: 264px; }
-.panel-dice { flex: 0 1 auto; max-height: 47%; }
+.panel-dice { flex: 0 1 auto; max-height: 50%; }
 .panel-chat { flex: 1 1 auto; min-height: 148px; }
 
 /* ── 행동창 ── */
@@ -1557,3 +1557,6 @@ body[data-mood="mystery"] .panel-case { box-shadow: inset 0 0 0 1px rgba(120, 15
 
 /* 채팅은 짧을 때도 아래에서부터 쌓인다 */
 .chat-stream > :first-child { margin-top: auto; }
+
+/* 키 안내 숨김 처리 */
+.key-sub[hidden], .mini-link[hidden] { display: none; }
